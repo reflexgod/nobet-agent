@@ -71,7 +71,8 @@ export const runAnthropic: RunModel = async (conversation, store, now) => {
     }
     throw new Error("run ended without a result");
   } catch (e) {
-    return { text: "", steps, usd: 0, error: redact(e instanceof Error ? e.message : String(e)) };
+    // The real cost is unknown here, so the rest of the budget counts as spent.
+    return { text: "", steps, usd: limits.usd, error: redact(e instanceof Error ? e.message : String(e)) };
   } finally {
     clearTimeout(timer);
   }

@@ -48,6 +48,13 @@ describe("a normal enquiry", () => {
     expect(await write("Hello?", neverRun)).toMatchObject({ status: "with_human", reply: "" });
   });
 
+  it("tells the model which tools it already used", async () => {
+    await write("I would like a crown");
+    let prompt = "";
+    await write("Thanks", scripted((contents) => ((prompt = contents[0]!.parts![0]!.text!), say("You're welcome."))));
+    expect(JSON.parse(prompt).tools_already_used).toContainEqual({ tool: "request_photos", input: { treatment: "zirconia_crown" } });
+  });
+
   it("sends the approver's own text, or nothing after a rejection", async () => {
     await write("How much is a crown?");
     approve(store, store.pending()[0]!.id, "Deniz", "Edited text");

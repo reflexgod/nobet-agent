@@ -40,6 +40,20 @@ it("audits good, invalid and unknown calls", () => {
   expect(store.isWithHuman("c1")).toBe(false);
 });
 
+it("keeps one lead per conversation and never erases a known detail", () => {
+  const lead = { name: "Sam", country: "UK", language: "English", treatment: "crown", travel_window: null };
+  callTool("log_lead", lead, { ...ctx, conversationId: "c2" });
+  callTool("log_lead", { ...lead, name: null, country: null, travel_window: "April" }, { ...ctx, conversationId: "c2" });
+  expect(store.lead("c2")).toEqual({ ...lead, travel_window: "April" });
+});
+
+it("records one photo request per conversation", () => {
+  const ask = () => callTool("request_photos", { treatment: "crown" }, { ...ctx, conversationId: "c2" }).result;
+  expect(ask()).toMatchObject({ already_requested: false });
+  expect(ask()).toMatchObject({ already_requested: true });
+  expect(store.read("photo_requests", "c2")).toHaveLength(1);
+});
+
 it("compares clinic time and patient time", () => {
   expect(checkHours(new Date("2026-03-10T10:00:00Z"), "Europe/London")).toEqual({
     clinic_open_now: true,

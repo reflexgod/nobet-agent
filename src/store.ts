@@ -23,6 +23,13 @@ export interface SentMessage {
   text: string;
   approved_by: string | null;
 }
+export interface Lead {
+  name: string | null;
+  country: string | null;
+  language: string;
+  treatment: string;
+  travel_window: string | null;
+}
 export interface Conversation {
   id: string;
   messages: { from: "patient" | "clinic"; text: string }[];
@@ -48,6 +55,7 @@ export class Store {
     this.dir = dir;
     mkdirSync(join(dir, "conversations"), { recursive: true });
     mkdirSync(join(dir, "queue"), { recursive: true });
+    mkdirSync(join(dir, "leads"), { recursive: true });
   }
 
   append(log: string, entry: object): void {
@@ -73,6 +81,17 @@ export class Store {
 
   isWithHuman(conversationId: string): boolean {
     return this.read("handoffs", conversationId).length > 0;
+  }
+
+  lead(conversationId: string): Lead | undefined {
+    const file = this.path("leads", conversationId);
+    return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;
+  }
+
+  /** One lead per conversation. New details are added, and null never erases a known one. */
+  saveLead(conversationId: string, lead: Lead): void {
+    const known = Object.fromEntries(Object.entries(lead).filter(([, value]) => value !== null));
+    writeFileSync(this.path("leads", conversationId), JSON.stringify({ ...lead, ...this.lead(conversationId), ...known }, null, 2));
   }
 
   loadConversation(id: string): Conversation {

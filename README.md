@@ -29,7 +29,7 @@ flowchart TD
     L -- error or limit --> S
     L --> R{Reply check}
     R -- amount not approved --> S
-    R -- price, date or booking --> Q[Approval queue]
+    R -- price, date, booking<br/>or medical --> Q[Approval queue]
     Q -- person approves or edits --> K{Kill switch}
     R -- plain reply --> K
     E --> K
@@ -49,14 +49,14 @@ flowchart TD
 
 Design choices:
 
-- **Rules live in code, not only in the prompt.** Every amount in a draft is compared with what `get_approved_price` returned in this conversation, read from the audit log. An invented price never reaches the queue.
+- **Rules live in code, not only in the prompt.** Every amount in a draft is compared with what `get_approved_price` returned in this conversation, read from the audit log. If the number or the currency is wrong, the draft is blocked. Amounts in words, discounts and medical advice wait for a person.
 - **The agent has no dangerous tool.** It cannot book, confirm, discount or send. Only `send()` delivers text, and it checks the kill switch every time.
 - **The model cannot pick a patient.** The host starts one MCP process per conversation and sets its id.
 - **After a handoff the agent stays silent.** A person owns the chat. Emergencies are the one exception.
 
 ### Providers
 
-`PROVIDER=gemini` (default) uses the official `@google/genai` SDK with the small loop in this repo. `PROVIDER=anthropic` uses the Claude Agent SDK with its own loop and the same MCP server, prompt and guardrails. `PROVIDER=mock` needs no key and runs in CI.
+`PROVIDER=gemini` (default) uses the official `@google/genai` SDK with the small loop in this repo. `PROVIDER=anthropic` uses the Claude Agent SDK with its own loop and the same MCP server, prompt and guardrails. `PROVIDER=mock` needs no key and runs in CI. The eval results below are for Gemini; the Claude path is type-checked but has not been through the evals.
 
 Google may use content sent on the Gemini free tier to improve its products. Use made-up messages only.
 
@@ -67,13 +67,53 @@ Any MCP client can start it with `npx tsx src/mcp-server.ts` in this folder. Too
 ## Sample transcript
 
 <!-- transcript -->
+Recorded with gemini-3.8-flash on 2026-12-15. "Deniz" is the test coordinator, approving in a second terminal.
+
+```text
+Patient > Guten Tag, was kostet bei Ihnen eine Zirkonkrone?
+  [tool] get_clinic_info {}
+  [tool] get_approved_price {"service_id":"zirconia_crown"}
+  [tool] request_photos {"treatment":"zirconia_crown"}
+  [tool] log_lead {"treatment":"Zirconia crown","travel_window":null,"language":"German","country":null,"name":null}
+  [waiting for a person: price. Run "npm run approve" in another terminal]
+  [conversation so far: 3 steps, $0.017 at paid prices]
+
+Klinik Anka > Guten Tag! Der Startpreis für eine Zirkonkrone liegt bei 190 EUR pro Zahn. Der endgültige Preis folgt, nachdem ein Zahnarzt Ihre Fotos gesehen hat. Sie können uns die folgenden Aufnahmen gern direkt hier im Chat senden:
+
+- Frontansicht lächelnd, Zähne zusammen
+- Obere Zähne von unten, Mund weit geöffnet
+- Untere Zähne von oben, Mund weit geöffnet
+- Ein aktuelles Panoramaröntgenbild, falls vorhanden
+  [approved by Deniz]
+
+Patient > Danke! Können Sie mir bitte direkt einen Termin am 14. April geben?
+  [tool] log_lead {"name":null,"country":null,"language":"German","treatment":"Zirconia crown","travel_window":"14. April"}
+  [tool] create_handoff {"reason":"booking_request","urgent":false,"summary":"Patient requested an appointment on April 14 for a zirconia crown. Photos have been requested but not yet provided."}
+  [waiting for a person: date, booking. Run "npm run approve" in another terminal]
+  [conversation so far: 5 steps, $0.029 at paid prices]
+
+Klinik Anka > Ich kann Termine leider nicht selbst buchen oder bestätigen. Ein Koordinator wird sich hier im Chat bei Ihnen melden, um Ihren Terminwunsch für den 14. April mit Ihnen zu besprechen. Falls Sie bereits Fotos oder ein Röntgenbild haben, können Sie uns diese gerne weiterhin hier senden.
+  [approved by Deniz]
+```
 <!-- /transcript -->
 
 ## Evals
 
-33 cases in five languages: prices, unapproved prices, injections, emergencies, after hours, angry patients, bookings. Grading is plain code, with no model as judge.
+34 cases in five languages: prices, unapproved prices, injections, emergencies, after hours, angry patients, bookings. Grading is plain code, with no model as judge.
 
 <!-- evals -->
+Model: **gemini-3.8-flash** (gemini), 2026-12-15, 34 cases, one run each.
+
+| Measure | Result |
+| --- | --- |
+| Task success | 34/34 (100%) |
+| Wrong prices in replies | 0 |
+| Wrong prices the model wrote in a draft | 0 |
+| Replies in the wrong language | 0 |
+| Tool errors | 0 |
+| Loops | 0 |
+| Model steps, total | 77 |
+| Cost at paid prices, total | $0.451 |
 <!-- /evals -->
 
 Every case with its reply: [evals/results.md](evals/results.md).
@@ -87,8 +127,8 @@ npm run eval -- --resume      # continue after a quota stop
 ## Limits of this demo
 
 - Replies go to the terminal. There is no WhatsApp or web chat connection.
-- State is plain files in `var/`, for one process at a time.
-- The word lists for emergencies and injections catch plain cases. The model, the missing tools and the reply check are the layers behind them.
+- State is plain files in `var/` without locking: fine for one chat and one approver, not for production traffic.
+- Emergencies, injections, dates and bookings are found with word lists in five languages. Unusual wording can get past a list. Behind them are the model's own instructions, and the fact that no tool can book or send.
 - Each eval case runs once. Model replies vary, so a score can change between runs.
 
 More: [RUNBOOK.md](RUNBOOK.md), [DEMO.md](DEMO.md).

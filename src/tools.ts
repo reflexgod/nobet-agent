@@ -58,8 +58,11 @@ export const tools: Record<string, Tool> = {
     description: "Record that photos are needed and get the list to ask the patient for. Then ask for them in your reply.",
     input: z.strictObject({ treatment: z.string().min(1).max(120) }),
     run: ({ treatment }, ctx) => {
-      ctx.store.append("photo_requests", { time: ctx.now().toISOString(), conversation_id: ctx.conversationId, treatment });
-      return { recorded: true, photos_needed: clinic.photos_needed };
+      const already_requested = ctx.store.read("photo_requests", ctx.conversationId).length > 0;
+      if (!already_requested) {
+        ctx.store.append("photo_requests", { time: ctx.now().toISOString(), conversation_id: ctx.conversationId, treatment });
+      }
+      return { already_requested, photos_needed: clinic.photos_needed };
     },
   }),
 
@@ -77,7 +80,7 @@ export const tools: Record<string, Tool> = {
   }),
 
   log_lead: tool({
-    description: "Save the enquiry for the clinic's follow-up list. Use null for anything the patient did not say.",
+    description: "Save the enquiry for the clinic's follow-up list. There is one lead per conversation: call again only to add new details. Use null for anything the patient did not say.",
     input: z.strictObject({
       name: z.string().max(80).nullable(),
       country: z.string().max(60).nullable(),
@@ -86,7 +89,7 @@ export const tools: Record<string, Tool> = {
       travel_window: z.string().max(80).nullable(),
     }),
     run: (lead, ctx) => {
-      ctx.store.append("leads", { time: ctx.now().toISOString(), conversation_id: ctx.conversationId, ...lead });
+      ctx.store.saveLead(ctx.conversationId, lead);
       return { logged: true };
     },
   }),

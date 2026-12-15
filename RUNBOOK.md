@@ -21,8 +21,8 @@ To switch on again, delete the file or set the value to 0. Chats that were hande
 ## What it can't do
 
 - Book, hold, change or confirm an appointment
-- Quote a price that is not on the list, add up a total, or give a discount
-- Give medical advice
+- Send an amount that is not on the price list
+- Offer a discount or give medical advice without a person reading it first
 - Read files, run commands or open web pages
 - Send anything while the kill switch is on
 
@@ -30,9 +30,9 @@ To switch on again, delete the file or set the value to 0. Chats that were hande
 
 | Reply | Who decides |
 | --- | --- |
-| Contains a price, date or booking word | Coordinator, in `npm run approve`: approve, edit or reject |
+| Contains a price, discount, date, booking or medical wording | Coordinator, in `npm run approve`: approve, edit or reject |
 | Plain reply, such as asking for photos | Sent automatically |
-| Contains an amount the price tool did not return | Blocked. Patient gets the safe default, coordinator gets the chat |
+| Contains an amount the price tool did not return, or not in euros | Blocked. Patient gets the safe default, coordinator gets the chat |
 | Fixed emergency and safe-default messages | Sent automatically. Wording in `src/language.ts`, approved in advance |
 | Change to the price list | Clinic manager, in `data/klinik-anka.json` |
 
@@ -48,7 +48,7 @@ The check is strict on purpose. Opening hours that name a weekday also wait for 
 | Wrong price got through | - | Kill switch on, correct the patient, add the case to `evals/cases.ts` |
 | Draft rejected | Nothing is sent, handoff | Answer the patient |
 
-A chat with a handoff is silent until a person answers. This demo has no way to give a chat back to the agent.
+After a handoff the agent stays silent in that chat, except for emergencies. This demo has no way to give a chat back to the agent.
 
 ## Limits
 
@@ -66,7 +66,8 @@ All in `var/`, which git ignores:
 | `handoffs.jsonl` | Chats for a coordinator, with the reason |
 | `outbox.jsonl` | Everything that was sent, and who approved it |
 | `queue/` | Replies waiting, sent and rejected |
-| `leads.jsonl`, `photo_requests.jsonl` | Enquiries and photo requests |
+| `leads/` | One enquiry per conversation |
+| `photo_requests.jsonl` | Photo requests, one per conversation |
 
 These files can hold patient names and health details. Real use needs access control, a retention period and a paid model plan whose terms fit patient data.
 

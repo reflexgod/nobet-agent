@@ -36,7 +36,8 @@ export async function handleMessage(
   store.saveConversation(conversation);
 
   const verdict = checkInput(text);
-  const lang = detectLanguage(text);
+  const earlier = conversation.messages.filter((m) => m.from === "patient").map((m) => m.text).join(" ");
+  const lang = detectLanguage(text, earlier);
 
   /** Hand the chat to a person and send a fixed message that the model did not write. */
   const toHuman = (reason: string, source: "emergency" | "safe_default", draft?: string): Outcome => {

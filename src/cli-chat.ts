@@ -46,7 +46,7 @@ for await (const line of rl) {
     if (outcome.status === "stopped") console.log("  [kill switch is on, nothing was sent]");
     if (outcome.source === "safe_default") console.log(`  [safe default: ${outcome.reasons.join(", ")}]`);
     const { steps, usd } = store.loadConversation(id);
-    console.log(`  [conversation so far: ${steps} steps, $${usd.toFixed(3)}]`);
+    console.log(`  [conversation so far: ${steps} steps, $${usd.toFixed(3)} at paid prices]`);
     busy = false;
   }
   if (open) rl.prompt();

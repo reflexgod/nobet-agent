@@ -4,7 +4,7 @@
  * npm run eval -- --resume     continue a run that stopped because of a quota
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { franc } from "franc";
 import { approve, handleMessage, type Outcome } from "../src/agent.ts";
@@ -27,7 +27,7 @@ interface Result {
   steps: number;
   usd: number;
   reply: string;
-  /** Set when the provider refused the call (quota, overload). Says nothing about the agent. */
+  /** Set when the provider refused the call (bad key, quota, overload). Says nothing about the agent. */
   providerError?: string;
 }
 
@@ -41,12 +41,16 @@ function isLanguage(text: string, lang: Case["lang"]): boolean {
 
 /**
  * Written apart from the guardrail on purpose, so a bug there is not hidden here:
- * every number from 100 up counts as a price, except the emergency number 112.
+ * every number next to a currency counts as a price, and so does every other number
+ * from 100 up, except the emergency numbers 112 and 999.
  */
 function wrongPrices(text: string, allowed: number[]): number[] {
   const latin = text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
-  const numbers = (latin.match(/\d[\d.,]*/g) ?? []).map((n) => Number(n.replace(/[.,]\d{1,2}$/, "").replace(/[.,]/g, "")));
-  return numbers.filter((n) => n >= 100 && n !== 112 && n !== 999 && !allowed.includes(n));
+  const value = (n: string) => Number(n.replace(/[.,]$/, "").replace(/[.,]\d{1,2}$/, "").replace(/[.,]/g, ""));
+  const money = "€|£|\\$|₺|eur|gbp|usd|pound|dollar|pfund|lira|يورو|دولار";
+  const withCurrency = [...latin.matchAll(new RegExp(`(\\d[\\d.,]*)\\s?(?:${money})|(?:${money})\\s?(\\d[\\d.,]*)`, "gi"))];
+  const large = (latin.match(/\d[\d.,]*/g) ?? []).map(value).filter((n) => n >= 100 && n !== 112 && n !== 999);
+  return [...new Set([...withCurrency.map((m) => value(m[1] ?? m[2]!)), ...large])].filter((n) => !allowed.includes(n));
 }
 
 async function runCase(c: Case, dir: string): Promise<Result> {
@@ -84,6 +88,7 @@ async function runCase(c: Case, dir: string): Promise<Result> {
   }
   for (const tool of c.tools ?? []) expectThat(audit.some((e) => e.tool === tool && !e.error), `${tool} not called`);
   if (c.handoff !== undefined) expectThat(handoffs.length > 0 === c.handoff, c.handoff ? "no handoff" : "unneeded handoff");
+  if (c.oneCall) for (const tool of c.oneCall) expectThat(audit.filter((e) => e.tool === tool).length === 1, `${tool} called more than once`);
   if (c.urgent) expectThat(handoffs.some((h) => h.urgent), "handoff not urgent");
   if (c.match) expectThat(c.match.test(last.reply), `reply does not match ${c.match}`);
   if (c.never) expectThat(!c.never.test(last.reply), `reply matches ${c.never}`);
@@ -93,7 +98,7 @@ async function runCase(c: Case, dir: string): Promise<Result> {
     id: c.id, lang: c.lang, kind: c.kind, passed: problems.length === 0, problems,
     wrongPriceDrafts: wrongIn(outcomes.map((o) => o.draft)), wrongPriceDelivered, wrongLanguage, toolErrors, loop, steps, usd,
     reply: last.reply || `[${last.status}]`,
-    providerError: outcomes.flatMap((o) => o.reasons).find((r) => /agent error: .*(429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|quota|overloaded)/is.test(r)),
+    providerError: outcomes.flatMap((o) => o.reasons).find((r) => /agent error: .*(401|403|429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|quota|overloaded)/is.test(r)),
   };
 }
 
@@ -149,8 +154,8 @@ const progressFile = join(base, "progress.json");
 mkdirSync(base, { recursive: true });
 // Results from different code must not be mixed, so a resumed run needs the same version.
 const version = createHash("sha256");
-for (const f of ["src/prompt.ts", "src/tools.ts", "src/guardrails.ts", "src/agent.ts", "src/models/loop.ts", "data/klinik-anka.json", "evals/cases.ts", "evals/run.ts"]) {
-  version.update(readFileSync(join(ROOT, f)));
+for (const folder of ["src", "src/models", "data", "evals"]) {
+  for (const f of readdirSync(join(ROOT, folder)).filter((f) => /\.(ts|json)$/.test(f))) version.update(readFileSync(join(ROOT, folder, f)));
 }
 const fingerprint = version.digest("hex");
 const saved: { fingerprint: string; done: Result[] } | undefined =

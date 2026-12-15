@@ -1,17 +1,18 @@
 export type Lang = "en" | "de" | "ar" | "tr" | "fr";
 
 const commonWords: Record<Exclude<Lang, "ar">, string> = {
-  en: "the and is are you your my how much what do can i have for with please need to it of",
-  de: "der die das und ist sie ich mein meine wie viel was kann ich habe für mit bitte brauche ein eine nicht",
-  tr: "ve bir bu ne kadar için mi mı var çok merhaba ben benim lütfen istiyorum nasıl değil fiyat fiyatı",
-  fr: "le la les et est vous je mon ma mes combien que puis ai pour avec besoin un une des ne pas bonjour",
+  en: "the and is are you your my how much what do can i have for with please need to it of bleeding breathe",
+  de: "der die das und ist sie ich mein meine wie viel was kann ich habe für mit bitte brauche ein eine nicht es keine kaum luft atmen blutet blutung brustschmerzen atemnot bewusstlos",
+  tr: "ve bir bu ne kadar için mi mı var çok merhaba ben benim lütfen istiyorum nasıl değil fiyat fiyatı nefes kanama kanıyor durmuyor alamıyorum",
+  fr: "le la les et est vous je mon ma mes combien que puis ai pour avec besoin un une des ne pas bonjour ça saigne saignement respirer inconscient",
 };
 
 /**
  * Small detector, used only to choose which fixed safety message to send when the
  * model is not involved. The model handles language in normal replies.
+ * @param earlier what the patient wrote before, used when this message gives no clue
  */
-export function detectLanguage(text: string): Lang {
+export function detectLanguage(text: string, earlier = ""): Lang {
   if (/\p{Script=Arabic}/u.test(text)) return "ar";
   const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
   const score = { en: 0, de: 0, tr: 0, fr: 0 };
@@ -23,7 +24,8 @@ export function detectLanguage(text: string): Lang {
   if (/[ßäö]/.test(text)) score.de += 1;
   if (/[éèêàùœ]/.test(text)) score.fr += 1;
   const [best, points] = Object.entries(score).sort((a, b) => b[1] - a[1])[0]!;
-  return points > 0 ? (best as Lang) : "en";
+  if (points > 0) return best as Lang;
+  return earlier ? detectLanguage(earlier) : "en";
 }
 
 /** Safe default for errors, limits and blocked replies. Promises nothing except a person. */
