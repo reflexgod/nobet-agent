@@ -1,0 +1,46 @@
+{
+  "name": "Klinik Anka",
+  "note": "Fictional clinic. Every service, price and opening hour here is made up for this demo.",
+  "city": "Istanbul",
+  "country": "Turkey",
+  "timezone": "Europe/Istanbul",
+  "languages": ["English", "German", "Arabic", "Turkish", "French"],
+  "hours": {
+    "monday": ["09:00", "19:00"],
+    "tuesday": ["09:00", "19:00"],
+    "wednesday": ["09:00", "19:00"],
+    "thursday": ["09:00", "19:00"],
+    "friday": ["09:00", "19:00"],
+    "saturday": ["10:00", "16:00"],
+    "sunday": null
+  },
+  "services": [
+    { "id": "single_implant", "name": "Single dental implant" },
+    { "id": "zirconia_crown", "name": "Zirconia crown" },
+    { "id": "porcelain_veneer", "name": "Porcelain veneer" },
+    { "id": "teeth_whitening", "name": "In-clinic teeth whitening" },
+    { "id": "root_canal", "name": "Root canal treatment" },
+    { "id": "full_arch_implants", "name": "Full-arch implants (All-on-4 / All-on-6)" },
+    { "id": "clear_aligners", "name": "Clear aligners" },
+    { "id": "bone_graft", "name": "Bone graft" }
+  ],
+  "approved_prices": [
+    { "service_id": "single_implant", "from": 520, "currency": "EUR", "unit": "per implant, crown not included" },
+    { "service_id": "zirconia_crown", "from": 190, "currency": "EUR", "unit": "per tooth" },
+    { "service_id": "porcelain_veneer", "from": 240, "currency": "EUR", "unit": "per tooth" },
+    { "service_id": "teeth_whitening", "from": 160, "currency": "EUR", "unit": "per session" }
+  ],
+  "photos_needed": [
+    "Front view, smiling, teeth together",
+    "Upper teeth from below, mouth open wide",
+    "Lower teeth from above, mouth open wide",
+    "A panoramic X-ray, if there is a recent one"
+  ],
+  "faq": [
+    { "q": "How long is a typical stay?", "a": "The dentist decides the number of visits and nights after seeing photos and an X-ray. A coordinator confirms it." },
+    { "q": "Is airport transfer included?", "a": "Transfers can be arranged. A coordinator confirms what is included." },
+    { "q": "Which languages does the team speak?", "a": "Coordinators speak English, German, Arabic, Turkish and French." },
+    { "q": "What happens first?", "a": "The patient sends photos, a dentist reviews them, and a coordinator replies with a treatment plan." },
+    { "q": "Can I talk to a person?", "a": "Yes. A coordinator can take over the chat at any time." }
+  ]
+}
