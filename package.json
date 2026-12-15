@@ -2,6 +2,7 @@
   "name": "nobet-agent",
   "version": "1.0.0",
   "description": "Demo patient-enquiry agent for dental-tourism clinics: MCP tools, guardrails, human approval, evals.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": { "node": ">=20.12" },

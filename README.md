@@ -132,3 +132,7 @@ npm run eval -- --resume      # continue after a quota stop
 - Each eval case runs once. Model replies vary, so a score can change between runs.
 
 More: [RUNBOOK.md](RUNBOOK.md), [DEMO.md](DEMO.md).
+
+## Licence
+
+[MIT](LICENSE)
